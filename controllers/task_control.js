@@ -1,64 +1,54 @@
-const fs = require('fs/promises')
-const Module = require('module')
-const path = require('path')
-taskFilePath = path.join(__dirname,'../db/task.json')
+const Task = require('../db/modules/task')
 
 async function createTask(req,res){
-    const {title} = req.body
-    if(!title){
-        return res.json({message:'Title is required'})
-    }
-    const taskFile = await fs.readFile(taskFilePath,'utf-8')
-    const tasks = await JSON.parse(taskFile)
-    const newTask = {
-        id: tasks.length + 1,
-        title,
-        completed: false
-    }
-    tasks.push(newTask)
-    await fs.writeFile(taskFilePath,JSON.stringify(tasks))
-    return res.status(200).json({message:'Task created Successfully'})
+    try{
+        const {title} = req.body
+        const task = await Task.create({
+            title,
+            completed:false
+        })
+        return res.status(201).json({message:'Task created Successfully',task})
+        }
+        catch(err){
+            return res.status(500).json({message:'Server Error',error:err.message})
+        }
 }
 async function getAll(req,res){
-    const taskFile = await fs.readFile(taskFilePath,'utf-8')
-    const tasks = await JSON.parse(taskFile)
-    res.json({tasks})
+    try{
+        const tasks = await Task.find()
+        return res.status(201).json({tasks})
+    }catch(err){
+        return res.status(500).json({message:'Couldnt get the tasks'})
+    }
 }
 async function getById(req,res){
     const id = Number(req.params.id)
-    const taskFile = await fs.readFile(taskFilePath,'utf-8')
-    const tasks = await JSON.parse(taskFile)
-    const task = tasks.find(task=>task.id === id)
-    if(!task){
-        return res.status(400).json({message:'No task is found with this id'})
+    try{
+        const task = await Task.findById(id)
+        return res.status(201).json({task})
+    }catch(err){
+        return res.status(500).json({message:'No task found'})
     }
-    return res.status(200).json({task})
 }
 async function updateTask(req,res){
-    const id = Number(req.params.id)
-    const {title,completed} = req.body
-    const taskFile = await fs.readFile(taskFilePath,'utf-8')
-    const tasks = await JSON.parse(taskFile)
-    const task = tasks.find(task=>task.id === id)
-    if(!task){
-        return res.status(400).json({message:'No task is found with this id'})
+    try{
+        const id = Number(req.params.id)
+        const {title,completed} = req.body
+        const task = await Task.findByIdAndUpdate(id,{title,completed},{new:true,runValidators:true})
+        return res.status(201).json({message:'Updated Successfully'})
+    }catch(err){
+        return res.status(500).json({error:err.message})
     }
-    task.title = title;
-    task.completed = completed;
-    await fs.writeFile(taskFilePath,JSON.stringify(tasks))
-    return res.status(200).json({message:'Task updated successfully'})
 }
 async function deleteTask(req,res){
     const id = Number(req.params.id)
-    const taskFile = await fs.readFile(taskFilePath,'utf-8')
-    const tasks = await JSON.parse(taskFile)
-    const index = tasks.findIndex(task=>task.id === id)
-    if(index === -1){
-        return res.status(400).json({message:'No task is found with this id'})
+    try{
+        await Task.findByIdAndDelete(id)
+        return res.status(201).json({message:'Deleted Successfully'})
     }
-    tasks.splice(index,1)
-    await fs.writeFile(taskFilePath,JSON.stringify(tasks))
-    return res.status(200).json({message:'Task deleted'})
+    catch(err){
+        return res.status(500).json({error:err.message})
+    }
 }
 
 module.exports = {createTask,getAll,updateTask,getById,deleteTask}

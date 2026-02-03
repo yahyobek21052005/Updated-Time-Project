@@ -1,5 +1,6 @@
 require('dotenv').config()
 module.exports = {
     PORT: process.env.PORT || 3000,
-    TOKEN: process.env.TOKEN
+    KEY: process.env.KEY,
+    dburi:process.env.dburi
 }
